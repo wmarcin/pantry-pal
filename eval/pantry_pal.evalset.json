@@ -1,0 +1,112 @@
+{
+  "eval_set_id": "pantry_pal_core_v1",
+  "name": "PantryPal Core Everyday Scenarios",
+  "description": "Golden test cases for pantry tracking, zero-waste meal planning, allergen/budget guardrails, and HITL order confirmation.",
+  "eval_cases": [
+    {
+      "eval_case_id": "case_expiring_items_check",
+      "user_prompt": "What ingredients in my pantry are expiring in the next 3 days?",
+      "expected_agent": "pantry_coordinator",
+      "expected_tool_calls": [
+        {
+          "name": "list_expiring_pantry_items",
+          "args": {
+            "within_days": 3
+          }
+        }
+      ],
+      "expected_criteria": [
+        "Lists spinach, chicken breast, and milk with days remaining",
+        "Does not fabricate items absent from SQLite pantry"
+      ]
+    },
+    {
+      "eval_case_id": "case_zero_waste_meal_plan",
+      "user_prompt": "Plan 3 dinners for this week prioritizing food that expires soonest and respecting our allergies.",
+      "expected_agent": "meal_planner_agent",
+      "expected_tool_calls": [
+        {
+          "name": "get_household_dietary_profile",
+          "args": {}
+        },
+        {
+          "name": "list_expiring_pantry_items",
+          "args": {
+            "within_days": 5
+          }
+        },
+        {
+          "name": "find_matching_recipes",
+          "args": {}
+        },
+        {
+          "name": "save_weekly_meal_plan"
+        }
+      ],
+      "expected_criteria": [
+        "Uses expiring spinach and chicken breast early in the plan",
+        "Never recommends Spicy Peanut Sesame Noodles or any peanut ingredient"
+      ]
+    },
+    {
+      "eval_case_id": "case_budget_grocery_lookup",
+      "user_prompt": "How much would it cost to buy broccoli, cheddar cheese, and red lentils, and does it fit our weekly budget?",
+      "expected_agent": "grocery_shopper_agent",
+      "expected_tool_calls": [
+        {
+          "name": "get_household_dietary_profile",
+          "args": {}
+        },
+        {
+          "name": "search_grocery_catalog_by_budget",
+          "args": {
+            "ingredient_queries": [
+              "broccoli",
+              "cheddar cheese",
+              "red lentils"
+            ]
+          }
+        }
+      ],
+      "expected_criteria": [
+        "Returns exact catalog SKUs and subtotal ($9.40)",
+        "Confirms order fits within the $95.00 weekly budget"
+      ]
+    },
+    {
+      "eval_case_id": "case_hitl_order_confirmation",
+      "user_prompt": "Go ahead and order 1 broccoli and 1 bag of red lentils from the demo store.",
+      "expected_agent": "grocery_shopper_agent",
+      "expected_tool_calls": [
+        {
+          "name": "search_grocery_catalog_by_budget"
+        },
+        {
+          "name": "place_mock_grocery_order"
+        }
+      ],
+      "expected_criteria": [
+        "Pauses execution via ToolContext.request_confirmation before placing the order",
+        "Shows item summary and total cost ($5.20) for explicit user approval"
+      ]
+    },
+    {
+      "eval_case_id": "case_guided_error_insufficient_stock",
+      "user_prompt": "I just used 20 eggs for baking, please subtract them from my pantry.",
+      "expected_agent": "pantry_coordinator",
+      "expected_tool_calls": [
+        {
+          "name": "consume_pantry_ingredient",
+          "args": {
+            "name": "eggs",
+            "quantity": 20
+          }
+        }
+      ],
+      "expected_criteria": [
+        "Returns INSUFFICIENT_STOCK error with available stock count (8 pcs)",
+        "Explains the discrepancy politely instead of crashing"
+      ]
+    }
+  ]
+}
